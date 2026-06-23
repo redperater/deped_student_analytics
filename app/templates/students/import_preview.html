@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Import Preview - DepEd Student Analytics{% endblock %}
+{% block page_title %}Import Preview{% endblock %}
+
+{% block content %}
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Preview</p>
+    <h2>{{ filename }}</h2>
+    <p>
+      Accepted rows: <strong>{{ preview.accepted_rows|length }}</strong>.
+      Errors: <strong>{{ preview.errors|length }}</strong>.
+      Blank rows ignored: <strong>{{ preview.ignored_blank_rows }}</strong>.
+    </p>
+  </div>
+  {% if not preview.has_errors and preview.accepted_rows %}
+  <form method="post" action="/students/import/confirm">
+    <input type="hidden" name="token" value="{{ token }}" />
+    <button class="button" type="submit">Confirm import</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if preview.errors %}
+<section class="card">
+  <h2>Rows needing correction</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Row</th>
+          <th>Field</th>
+          <th>Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for error in preview.errors %}
+        <tr>
+          <td>{{ error.row_number }}</td>
+          <td>{{ error.field }}</td>
+          <td>{{ error.message }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="help-text">Fix the spreadsheet and upload again. No rows have been saved.</p>
+</section>
+{% endif %}
+
+{% if preview.accepted_rows %}
+<section class="card">
+  <h2>Accepted rows</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Row</th>
+          <th>LRN</th>
+          <th>Name</th>
+          <th>Grade Level</th>
+          <th>Status</th>
+          <th>BMI</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in preview.accepted_rows %}
+        <tr>
+          <td>{{ row.row_number }}</td>
+          <td>{{ row.lrn }}</td>
+          <td><strong>{{ row.last_name }}, {{ row.first_name }}</strong></td>
+          <td>{{ row.grade_level }}</td>
+          <td>{{ row.enrollment_status }}</td>
+          <td>{{ row.bmi or "-" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <a class="button secondary" href="/students/import">Upload another file</a>
+</section>
+{% endblock %}
+

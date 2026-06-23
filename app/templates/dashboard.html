@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - DepEd Student Analytics{% endblock %}
+{% block page_title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Welcome</p>
+    <h2>Set up your local student analytics workspace.</h2>
+    <p>
+      Start with school setup and student roster import. Gradebook, attendance,
+      reports, and backup tools will build on this foundation.
+    </p>
+  </div>
+  <a class="button" href="#">Continue setup</a>
+</section>
+
+<section class="grid two">
+  <article class="card">
+    <h2>Setup checklist</h2>
+    <ul class="checklist">
+      {% for item in setup_items %}
+        <li class="{% if item.done %}done{% endif %}">
+          <span></span>
+          {{ item.label }}
+        </li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>Current workspace</h2>
+    <dl class="details">
+      <div>
+        <dt>School</dt>
+        <dd>{{ settings.school_name or "Not set yet" }}</dd>
+      </div>
+      <div>
+        <dt>Teacher</dt>
+        <dd>{{ settings.teacher_name or "Not set yet" }}</dd>
+      </div>
+      <div>
+        <dt>School year</dt>
+        <dd>{{ settings.active_school_year or "Not set yet" }}</dd>
+      </div>
+    </dl>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Next recommended step</h2>
+  <p>
+    Create the school year and sections, then download the student roster template
+    so learner data can be imported quickly.
+  </p>
+</section>
+{% endblock %}
+

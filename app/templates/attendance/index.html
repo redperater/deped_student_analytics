@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance - DepEd Student Analytics{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+{% if error %}
+<section class="notice error">
+  {{ error }}
+</section>
+{% endif %}
+{% if saved %}
+<section class="notice success">
+  {{ saved }}
+</section>
+{% endif %}
+
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Phase 4</p>
+    <h2>Mark the day calmly.</h2>
+    <p>Pick a section and date, then record attendance from the full learner roster.</p>
+  </div>
+  {% if summary %}
+  <div class="attendance-rate">
+    <strong>{{ summary.attendance_rate }}%</strong>
+    <span>attendance rate</span>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <form method="get" action="/attendance" class="form-grid attendance-filter">
+    <label>
+      Section
+      <select name="section_id" required>
+        {% for section in sections %}
+          <option value="{{ section.id }}" {% if selected_section_id == section.id %}selected{% endif %}>
+            {{ section.grade_level }} - {{ section.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Date
+      <input type="date" name="attendance_date" value="{{ selected_date.isoformat() }}" required />
+    </label>
+    <div class="form-actions">
+      <button class="button secondary" type="submit">View roster</button>
+    </div>
+  </form>
+</section>
+
+{% if summary %}
+<section class="summary-grid" aria-label="Attendance summary">
+  <div class="summary-card">
+    <span>Total learners</span>
+    <strong>{{ summary.total_students }}</strong>
+  </div>
+  <div class="summary-card">
+    <span>Present</span>
+    <strong>{{ summary.present }}</strong>
+  </div>
+  <div class="summary-card">
+    <span>Late</span>
+    <strong>{{ summary.late }}</strong>
+  </div>
+  <div class="summary-card warning">
+    <span>Absent</span>
+    <strong>{{ summary.absent }}</strong>
+  </div>
+  <div class="summary-card">
+    <span>Excused</span>
+    <strong>{{ summary.excused }}</strong>
+  </div>
+  <div class="summary-card">
+    <span>Unmarked</span>
+    <strong>{{ summary.unmarked }}</strong>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="section-heading-row">
+    <div>
+      <h2>Daily roster</h2>
+      {% if day %}
+        <p class="help-text">{{ day.section.grade_level }} - {{ day.section.name }} · {{ day.attendance_date.strftime("%B %d, %Y") }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not sections %}
+    <div class="empty-state">
+      <h3>No sections yet</h3>
+      <p>Create a school year and section in Setup before recording attendance.</p>
+    </div>
+  {% elif day and day.rows %}
+    <form method="post" action="/attendance">
+      <input type="hidden" name="section_id" value="{{ day.section.id }}" />
+      <input type="hidden" name="attendance_date" value="{{ day.attendance_date.isoformat() }}" />
+      <div class="table-wrap attendance-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Learner</th>
+              <th>LRN</th>
+              <th>Status</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in day.rows %}
+            <tr>
+              <td>
+                <strong>{{ row.student.full_name }}</strong>
+                <small>{{ row.student.sex or "Sex not set" }}</small>
+              </td>
+              <td>{{ row.student.lrn }}</td>
+              <td>
+                <select name="status_{{ row.student.id }}" aria-label="Attendance status for {{ row.student.full_name }}">
+                  <option value="">Unmarked</option>
+                  {% for status in statuses %}
+                    <option value="{{ status }}" {% if row.status == status %}selected{% endif %}>{{ status }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td>
+                <input
+                  type="text"
+                  name="remarks_{{ row.student.id }}"
+                  value="{{ row.remarks }}"
+                  placeholder="Optional note"
+                  aria-label="Remarks for {{ row.student.full_name }}"
+                />
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-actions">
+        <button class="button" type="submit">Save attendance</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="empty-state">
+      <h3>No learners in this section</h3>
+      <p>Import or add learners before marking attendance for this section.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

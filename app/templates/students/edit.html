@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Learner - DepEd Student Analytics{% endblock %}
+{% block page_title %}Edit Learner{% endblock %}
+
+{% block content %}
+{% if error %}
+<section class="notice error">
+  {{ error }}
+</section>
+{% endif %}
+
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Profile</p>
+    <h2>{{ student.full_name }}</h2>
+    <p>Update learner details, guardian contact, and health measurements. BMI is recalculated after saving.</p>
+  </div>
+  <a class="button secondary" href="/students?section_id={{ student.section_id }}">Back to roster</a>
+</section>
+
+<section class="card">
+  <h2>Student details</h2>
+  <form method="post" action="/students/{{ student.id }}/edit" class="form-grid">
+    <label>
+      Section
+      <select name="section_id" required>
+        {% for section in sections %}
+          <option value="{{ section.id }}" {% if student.section_id == section.id %}selected{% endif %}>
+            {{ section.grade_level }} - {{ section.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      LRN
+      <input name="lrn" value="{{ student.lrn }}" required />
+    </label>
+    <label>
+      Last name
+      <input name="last_name" value="{{ student.last_name }}" required />
+    </label>
+    <label>
+      First name
+      <input name="first_name" value="{{ student.first_name }}" required />
+    </label>
+    <label>
+      Middle name
+      <input name="middle_name" value="{{ student.middle_name }}" />
+    </label>
+    <label>
+      Suffix
+      <input name="suffix" value="{{ student.suffix }}" />
+    </label>
+    <label>
+      Sex
+      <select name="sex">
+        <option value="" {% if not student.sex %}selected{% endif %}>Not set</option>
+        <option value="Female" {% if student.sex == "Female" %}selected{% endif %}>Female</option>
+        <option value="Male" {% if student.sex == "Male" %}selected{% endif %}>Male</option>
+      </select>
+    </label>
+    <label>
+      Birthdate
+      <input name="birthdate" type="date" value="{{ student.birthdate or '' }}" />
+    </label>
+    <label>
+      Enrollment status
+      <select name="enrollment_status">
+        <option value="Enrolled" {% if student.enrollment_status == "Enrolled" %}selected{% endif %}>Enrolled</option>
+        <option value="Transferred" {% if student.enrollment_status == "Transferred" %}selected{% endif %}>Transferred</option>
+        <option value="Dropped" {% if student.enrollment_status == "Dropped" %}selected{% endif %}>Dropped</option>
+      </select>
+    </label>
+    <label>
+      Height cm
+      <input name="height_cm" type="number" step="0.01" min="0" value="{{ student.height_cm or '' }}" />
+    </label>
+    <label>
+      Weight kg
+      <input name="weight_kg" type="number" step="0.01" min="0" value="{{ student.weight_kg or '' }}" />
+    </label>
+    <label>
+      Current BMI
+      <input value="{{ student.bmi or 'Not available' }}" disabled />
+    </label>
+    <label>
+      Guardian
+      <input name="guardian_name" value="{{ student.guardian_name }}" />
+    </label>
+    <label>
+      Guardian contact
+      <input name="guardian_contact" value="{{ student.guardian_contact }}" />
+    </label>
+    <label class="wide">
+      Address
+      <input name="address" value="{{ student.address }}" />
+    </label>
+    <label class="wide">
+      Notes
+      <input name="notes" value="{{ student.notes }}" />
+    </label>
+    <div class="form-actions wide">
+      <button class="button" type="submit">Save changes</button>
+      <a class="button secondary" href="/students?section_id={{ student.section_id }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

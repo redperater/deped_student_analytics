@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Setup - DepEd Student Analytics{% endblock %}
+{% block page_title %}School Setup{% endblock %}
+
+{% block content %}
+{% if error %}
+<section class="notice error">
+  {{ error }}
+</section>
+{% endif %}
+
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Foundation</p>
+    <h2>Create the school structure first.</h2>
+    <p>
+      School years, sections, subjects, and terms connect the roster,
+      gradebook, attendance, and reports.
+    </p>
+  </div>
+</section>
+
+<section class="grid two">
+  <article class="card">
+    <h2>School year</h2>
+    <form method="post" action="/setup/school-years" class="form-stack">
+      <label>
+        School year name
+        <input name="name" placeholder="2026-2027" required />
+      </label>
+      <label class="inline-field">
+        <input type="checkbox" name="is_active" value="true" />
+        Mark as active
+      </label>
+      <button class="button" type="submit">Add school year</button>
+    </form>
+    <ul class="simple-list">
+      {% for school_year in school_years %}
+        <li>{{ school_year.name }}{% if school_year.is_active %} <strong>Active</strong>{% endif %}</li>
+      {% else %}
+        <li>No school year yet.</li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>Section</h2>
+    <form method="post" action="/setup/sections" class="form-stack">
+      <label>
+        School year
+        <select name="school_year_id" required>
+          {% for school_year in school_years %}
+            <option value="{{ school_year.id }}">{{ school_year.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Grade level
+        <input name="grade_level" placeholder="Grade 3" required />
+      </label>
+      <label>
+        Section name
+        <input name="name" placeholder="Sampaguita" required />
+      </label>
+      <button class="button" type="submit">Add section</button>
+    </form>
+    <ul class="simple-list">
+      {% for section in sections %}
+        <li>{{ section.grade_level }} - {{ section.name }}</li>
+      {% else %}
+        <li>No section yet.</li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+
+<section class="grid two">
+  <article class="card">
+    <h2>Subject</h2>
+    <form method="post" action="/setup/subjects" class="form-stack">
+      <label>
+        School year
+        <select name="school_year_id" required>
+          {% for school_year in school_years %}
+            <option value="{{ school_year.id }}">{{ school_year.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Subject name
+        <input name="name" placeholder="Mathematics" required />
+      </label>
+      <label>
+        Subject code
+        <input name="code" placeholder="MATH" />
+      </label>
+      <button class="button" type="submit">Add subject</button>
+    </form>
+    <ul class="simple-list">
+      {% for subject in subjects %}
+        <li>{{ subject.name }}{% if subject.code %} ({{ subject.code }}){% endif %}</li>
+      {% else %}
+        <li>No subject yet.</li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>Term</h2>
+    <form method="post" action="/setup/terms" class="form-stack">
+      <label>
+        School year
+        <select name="school_year_id" required>
+          {% for school_year in school_years %}
+            <option value="{{ school_year.id }}">{{ school_year.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Term name
+        <input name="name" placeholder="Quarter 1" required />
+      </label>
+      <label>
+        Order
+        <input name="order_index" type="number" min="1" value="1" required />
+      </label>
+      <button class="button" type="submit">Add term</button>
+    </form>
+    <ul class="simple-list">
+      {% for term in terms %}
+        <li>{{ term.order_index }}. {{ term.name }}</li>
+      {% else %}
+        <li>No term yet.</li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+{% endblock %}
+

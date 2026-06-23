@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Gradebook - DepEd Student Analytics{% endblock %}
+{% block page_title %}Gradebook{% endblock %}
+
+{% block content %}
+{% if error %}
+<section class="notice error">
+  {{ error }}
+</section>
+{% endif %}
+
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Phase 3</p>
+    <h2>Prepare score sheets.</h2>
+    <p>Create a gradebook for a section, subject, and term before adding assessment columns.</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Create gradebook</h2>
+  {% if school_years and sections and subjects and terms %}
+  <form method="post" action="/gradebook" class="form-grid">
+    <label>
+      School year
+      <select name="school_year_id" required>
+        {% for school_year in school_years %}
+          <option value="{{ school_year.id }}">{{ school_year.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Section
+      <select name="section_id" required>
+        {% for section in sections %}
+          <option value="{{ section.id }}">{{ section.grade_level }} - {{ section.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Subject
+      <select name="subject_id" required>
+        {% for subject in subjects %}
+          <option value="{{ subject.id }}">{{ subject.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Term
+      <select name="term_id" required>
+        {% for term in terms %}
+          <option value="{{ term.id }}">{{ term.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button" type="submit">Create gradebook</button>
+  </form>
+  {% else %}
+    <p>Create a school year, section, subject, and term in Setup before starting a gradebook.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Gradebooks</h2>
+  {% if gradebooks %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Section</th>
+          <th>Subject</th>
+          <th>Term</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for gradebook in gradebooks %}
+        <tr>
+          <td>{{ gradebook.section.grade_level }} - {{ gradebook.section.name }}</td>
+          <td>{{ gradebook.subject.name }}</td>
+          <td>{{ gradebook.term.name }}</td>
+          <td>{{ gradebook.status }}</td>
+          <td><a class="link-button" href="/gradebook/{{ gradebook.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No gradebooks yet</h3>
+      <p>Create one after your setup records are ready.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

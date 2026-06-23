@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - DepEd Student Analytics{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+{% if error %}
+<section class="notice error">
+  {{ error }}
+</section>
+{% endif %}
+
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Phase 4</p>
+    <h2>Review attendance patterns.</h2>
+    <p>Choose a section and date range to spot absences, late arrivals, and unmarked days.</p>
+  </div>
+  {% if report %}
+  <div class="attendance-rate">
+    <strong>{{ report.summary.attendance_rate }}%</strong>
+    <span>range rate</span>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <form method="get" action="/reports" class="form-grid reports-filter">
+    <label>
+      Section
+      <select name="section_id" required>
+        {% for section in sections %}
+          <option value="{{ section.id }}" {% if selected_section_id == section.id %}selected{% endif %}>
+            {{ section.grade_level }} - {{ section.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      From
+      <input type="date" name="starts_on" value="{{ starts_on.isoformat() }}" required />
+    </label>
+    <label>
+      To
+      <input type="date" name="ends_on" value="{{ ends_on.isoformat() }}" required />
+    </label>
+    <div class="form-actions">
+      <button class="button secondary" type="submit">View report</button>
+    </div>
+  </form>
+</section>
+
+{% if not sections %}
+<section class="card">
+  <div class="empty-state">
+    <h3>No sections yet</h3>
+    <p>Create a school year and section in Setup before viewing reports.</p>
+  </div>
+</section>
+{% elif report %}
+<section class="summary-grid" aria-label="Attendance report summary">
+  <div class="summary-card">
+    <span>Report days</span>
+    <strong>{{ report.date_count }}</strong>
+  </div>
+  <div class="summary-card">
+    <span>Marked</span>
+    <strong>{{ report.summary.marked }}</strong>
+  </div>
+  <div class="summary-card">
+    <span>Present</span>
+    <strong>{{ report.summary.present }}</strong>
+  </div>
+  <div class="summary-card">
+    <span>Late</span>
+    <strong>{{ report.summary.late }}</strong>
+  </div>
+  <div class="summary-card warning">
+    <span>Absent</span>
+    <strong>{{ report.summary.absent }}</strong>
+  </div>
+  <div class="summary-card">
+    <span>Unmarked</span>
+    <strong>{{ report.summary.unmarked }}</strong>
+  </div>
+</section>
+
+<section class="card">
+  <div class="section-heading-row">
+    <div>
+      <h2>Learner attendance</h2>
+      <p class="help-text">
+        {{ report.section.grade_level }} - {{ report.section.name }} ·
+        {{ report.starts_on.strftime("%B %d, %Y") }} to {{ report.ends_on.strftime("%B %d, %Y") }}
+      </p>
+    </div>
+  </div>
+
+  {% if report.rows %}
+  <div class="table-wrap report-table">
+    <table>
+      <thead>
+        <tr>
+          <th>Learner</th>
+          <th>Rate</th>
+          <th>Present</th>
+          <th>Late</th>
+          <th>Absent</th>
+          <th>Excused</th>
+          <th>Unmarked</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report.rows %}
+        <tr>
+          <td>
+            <strong>{{ row.student.full_name }}</strong>
+            <small>{{ row.student.lrn }}</small>
+          </td>
+          <td>
+            <progress class="rate-meter" max="100" value="{{ row.attendance_rate }}">{{ row.attendance_rate }}%</progress>
+            <strong>{{ row.attendance_rate }}%</strong>
+          </td>
+          <td>{{ row.present }}</td>
+          <td>{{ row.late }}</td>
+          <td>{{ row.absent }}</td>
+          <td>{{ row.excused }}</td>
+          <td>{{ row.unmarked }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>No learners in this section</h3>
+    <p>Import or add learners before reviewing attendance reports.</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

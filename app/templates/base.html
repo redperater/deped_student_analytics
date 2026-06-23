@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}DepEd Student Analytics{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/app.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="/">
+        <span class="brand-mark">DA</span>
+        <span>
+          <strong>DepEd Analytics</strong>
+          <small>Local teacher workspace</small>
+        </span>
+      </a>
+      <nav>
+        {% set items = [
+          ("dashboard", "Dashboard", "/"),
+          ("setup", "Setup", "/setup"),
+          ("students", "Students", "/students"),
+          ("gradebook", "Gradebook", "/gradebook"),
+          ("attendance", "Attendance", "/attendance"),
+          ("reports", "Reports", "/reports"),
+          ("backup", "Backup", "#"),
+          ("settings", "Settings", "#")
+        ] %}
+        {% for key, label, href in items %}
+          <a class="nav-link {% if active_nav == key %}active{% endif %}" href="{{ href }}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </aside>
+    <div class="main-panel">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Offline-first MVP</p>
+          <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="status-pill">Local data</div>
+      </header>
+      <main>
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

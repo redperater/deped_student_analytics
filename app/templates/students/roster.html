@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Students - DepEd Student Analytics{% endblock %}
+{% block page_title %}Student Roster{% endblock %}
+
+{% block content %}
+{% if error %}
+<section class="notice error">
+  {{ error }}
+</section>
+{% endif %}
+
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Roster</p>
+    <h2>Build your learner list.</h2>
+    <p>
+      Add learners manually, import from the Excel template, and keep profile details tidy as your class list changes.
+    </p>
+  </div>
+  <div class="button-row">
+    <a class="button secondary" href="/students/template.xlsx">Download template</a>
+    <a class="button" href="/students/import">Import roster</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Add learner</h2>
+  {% if sections %}
+  <form method="post" action="/students" class="form-grid">
+    <label>
+      Section
+      <select name="section_id" required>
+        {% for section in sections %}
+          <option value="{{ section.id }}" {% if selected_section_id == section.id %}selected{% endif %}>
+            {{ section.grade_level }} - {{ section.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      LRN
+      <input name="lrn" required />
+    </label>
+    <label>
+      Last name
+      <input name="last_name" required />
+    </label>
+    <label>
+      First name
+      <input name="first_name" required />
+    </label>
+    <label>
+      Middle name
+      <input name="middle_name" />
+    </label>
+    <label>
+      Suffix
+      <input name="suffix" />
+    </label>
+    <label>
+      Sex
+      <select name="sex">
+        <option value="">Not set</option>
+        <option value="Female">Female</option>
+        <option value="Male">Male</option>
+      </select>
+    </label>
+    <label>
+      Birthdate
+      <input name="birthdate" type="date" />
+    </label>
+    <label>
+      Enrollment status
+      <select name="enrollment_status">
+        <option value="Enrolled">Enrolled</option>
+        <option value="Transferred">Transferred</option>
+        <option value="Dropped">Dropped</option>
+      </select>
+    </label>
+    <label>
+      Height cm
+      <input name="height_cm" type="number" step="0.01" min="0" />
+    </label>
+    <label>
+      Weight kg
+      <input name="weight_kg" type="number" step="0.01" min="0" />
+    </label>
+    <label>
+      Guardian
+      <input name="guardian_name" />
+    </label>
+    <label>
+      Guardian contact
+      <input name="guardian_contact" />
+    </label>
+    <label class="wide">
+      Address
+      <input name="address" />
+    </label>
+    <label class="wide">
+      Notes
+      <input name="notes" />
+    </label>
+    <button class="button" type="submit">Add learner</button>
+  </form>
+  {% else %}
+    <p>Create a school year and section on the Setup page before adding learners.</p>
+  {% endif %}
+</section>
+
+{% if import_batches %}
+<section class="card">
+  <h2>Recent imports</h2>
+  <div class="table-wrap compact">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Accepted</th>
+          <th>Errors</th>
+          <th>Blank rows</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for batch in import_batches %}
+        <tr>
+          <td>{{ batch.filename or "Roster import" }}</td>
+          <td>{{ batch.accepted_count }}</td>
+          <td>{{ batch.error_count }}</td>
+          <td>{{ batch.ignored_blank_count }}</td>
+          <td>{{ batch.status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="section-heading-row">
+    <h2>Roster list</h2>
+    <form method="get" action="/students" class="filter-row">
+      <select name="section_id">
+        <option value="">All sections</option>
+        {% for section in sections %}
+          <option value="{{ section.id }}" {% if selected_section_id == section.id %}selected{% endif %}>
+            {{ section.grade_level }} - {{ section.name }}
+          </option>
+        {% endfor %}
+      </select>
+      <input name="search" placeholder="Search name or LRN" value="{{ search }}" />
+      <label class="inline-field">
+        <input type="checkbox" name="include_archived" value="true" {% if include_archived %}checked{% endif %} />
+        Include archived
+      </label>
+      <button class="button secondary" type="submit">Filter</button>
+    </form>
+  </div>
+
+  {% if students %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>LRN</th>
+          <th>Name</th>
+          <th>Section</th>
+          <th>Sex</th>
+          <th>Height</th>
+          <th>Weight</th>
+          <th>BMI</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        <tr class="{% if student.is_archived %}muted-row{% endif %}">
+          <td>{{ student.lrn }}</td>
+          <td>
+            <strong>{{ student.full_name }}</strong>
+            {% if student.guardian_name %}
+              <small>Guardian: {{ student.guardian_name }}</small>
+            {% endif %}
+          </td>
+          <td>{{ student.section.grade_level }} - {{ student.section.name }}</td>
+          <td>{{ student.sex or "-" }}</td>
+          <td>{{ student.height_cm or "-" }}</td>
+          <td>{{ student.weight_kg or "-" }}</td>
+          <td>{{ student.bmi or "-" }}</td>
+          <td>{{ "Archived" if student.is_archived else student.enrollment_status }}</td>
+          <td>
+            <div class="action-stack">
+              <a class="link-button" href="/students/{{ student.id }}/edit">Edit</a>
+            {% if student.is_archived %}
+              <form method="post" action="/students/{{ student.id }}/restore">
+                <button class="link-button" type="submit">Restore</button>
+              </form>
+            {% else %}
+              <form method="post" action="/students/{{ student.id }}/archive">
+                <button class="link-button danger" type="submit">Archive</button>
+              </form>
+            {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No learners yet</h3>
+      <p>Add a learner manually, or use the roster template once the import flow is ready.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

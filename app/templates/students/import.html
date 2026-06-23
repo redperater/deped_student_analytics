@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Import Students - DepEd Student Analytics{% endblock %}
+{% block page_title %}Import Student Roster{% endblock %}
+
+{% block content %}
+{% if error %}
+<section class="notice error">{{ error }}</section>
+{% endif %}
+
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Bulk setup</p>
+    <h2>Upload a completed roster template.</h2>
+    <p>
+      The app will preview valid rows and show row-level errors before anything is saved.
+    </p>
+  </div>
+  <a class="button secondary" href="/students/template.xlsx">Download template</a>
+</section>
+
+<section class="card">
+  <h2>Upload template</h2>
+  <form method="post" action="/students/import/preview" enctype="multipart/form-data" class="form-stack">
+    <label>
+      Completed roster file
+      <input name="file" type="file" accept=".xlsx" required />
+    </label>
+    <button class="button" type="submit">Preview import</button>
+  </form>
+</section>
+{% endblock %}
+

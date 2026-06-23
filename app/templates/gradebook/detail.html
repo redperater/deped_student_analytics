@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Gradebook Setup - DepEd Student Analytics{% endblock %}
+{% block page_title %}Gradebook Setup{% endblock %}
+
+{% block content %}
+{% if error %}
+<section class="notice error">
+  {{ error }}
+</section>
+{% endif %}
+{% if saved %}
+<section class="notice success">
+  {{ saved }}
+</section>
+{% endif %}
+
+<section class="hero-panel">
+  <div>
+    <p class="eyebrow">Score sheet</p>
+    <h2>{{ gradebook.section.grade_level }} - {{ gradebook.section.name }} / {{ gradebook.subject.name }}</h2>
+    <p>{{ gradebook.term.name }}. Encode raw scores, paste from Excel, and review computed grades from the active policy.</p>
+  </div>
+  <a class="button secondary" href="/gradebook">Back to gradebooks</a>
+</section>
+
+<section class="card">
+  <h2>Add assessment column</h2>
+  <form method="post" action="/gradebook/{{ gradebook.id }}/assessments" class="form-grid">
+    <label>
+      Title
+      <input name="title" placeholder="Quiz 1" required />
+    </label>
+    <label>
+      Component
+      <select name="component" required>
+        <option value="written_work">Written work</option>
+        <option value="performance_task">Performance task</option>
+        <option value="quarterly_assessment">Quarterly assessment</option>
+        <option value="other">Other</option>
+      </select>
+    </label>
+    <label>
+      Max score
+      <input name="max_score" type="number" min="0.01" step="0.01" required />
+    </label>
+    <label>
+      Order
+      <input name="sort_order" type="number" min="1" value="{{ assessments|length + 1 }}" required />
+    </label>
+    <button class="button" type="submit">Add column</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Grade policy</h2>
+  <p class="help-text">Computed columns use this named policy. Weights must total 100%.</p>
+  <form method="post" action="/gradebook/{{ gradebook.id }}/policy" class="form-grid">
+    <label>
+      Policy name
+      <input name="name" value="{{ policy.name }}" required />
+    </label>
+    <label>
+      Written work %
+      <input name="written_work_weight" type="number" min="0" max="100" step="0.01" value="{{ policy.written_work_weight }}" required />
+    </label>
+    <label>
+      Performance task %
+      <input name="performance_task_weight" type="number" min="0" max="100" step="0.01" value="{{ policy.performance_task_weight }}" required />
+    </label>
+    <label>
+      Quarterly assessment %
+      <input name="quarterly_assessment_weight" type="number" min="0" max="100" step="0.01" value="{{ policy.quarterly_assessment_weight }}" required />
+    </label>
+    <button class="button" type="submit">Save policy</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="section-heading-row">
+    <div>
+      <h2>Score grid</h2>
+      <p class="help-text">Enter raw scores only. Computed columns are read-only and use {{ policy.name }}.</p>
+    </div>
+    <span class="status-pill">{{ grid.rows|length }} learners</span>
+  </div>
+  <div id="paste-summary" class="paste-summary" role="status" aria-live="polite" hidden></div>
+  {% if grid.assessments and grid.rows %}
+  <div class="gradebook-grid-wrap">
+    <table class="gradebook-grid">
+      <thead>
+        <tr>
+          <th class="sticky-col learner-col">Learner</th>
+          <th class="sticky-col lrn-col">LRN</th>
+          {% for assessment in grid.assessments %}
+          <th>
+            <strong>{{ assessment.title }}</strong>
+            <small>{{ assessment.max_score }} max</small>
+          </th>
+          {% endfor %}
+          <th class="computed-col">
+            <strong>WW %</strong>
+            <small>read-only</small>
+          </th>
+          <th class="computed-col">
+            <strong>PT %</strong>
+            <small>read-only</small>
+          </th>
+          <th class="computed-col">
+            <strong>QA %</strong>
+            <small>read-only</small>
+          </th>
+          <th class="computed-col">
+            <strong>Term grade</strong>
+            <small>computed</small>
+          </th>
+          <th class="computed-col">
+            <strong>Status</strong>
+            <small>read-only</small>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in grid.rows %}
+        {% set row_index = loop.index0 %}
+        {% set computed = grid.computed_by_student_id[row.student.id] %}
+        <tr>
+          <td class="sticky-col learner-col"><strong>{{ row.student.full_name }}</strong></td>
+          <td class="sticky-col lrn-col">{{ row.student.lrn }}</td>
+          {% for assessment in grid.assessments %}
+          {% set score_record = row.scores[assessment.id] %}
+          <td>
+            <form method="post" action="/gradebook/{{ gradebook.id }}/scores" class="score-cell-form">
+              <input type="hidden" name="assessment_id" value="{{ assessment.id }}" />
+              <input type="hidden" name="student_id" value="{{ row.student.id }}" />
+              <input
+                class="score-input"
+                name="score"
+                type="number"
+                min="0"
+                max="{{ assessment.max_score }}"
+                step="0.01"
+                value="{{ score_record.score if score_record else '' }}"
+                aria-label="{{ row.student.full_name }} {{ assessment.title }} score"
+                data-row="{{ row_index }}"
+                data-col="{{ loop.index0 }}"
+                data-assessment-id="{{ assessment.id }}"
+                data-student-id="{{ row.student.id }}"
+              />
+              <button class="mini-button" type="submit">Save</button>
+            </form>
+            <small class="save-state">{{ score_record.status.title() if score_record else "Not saved" }}</small>
+          </td>
+          {% endfor %}
+          <td class="computed-col">
+            {{ computed.component_percentages["written_work"] if computed.component_percentages["written_work"] is not none else "-" }}
+          </td>
+          <td class="computed-col">
+            {{ computed.component_percentages["performance_task"] if computed.component_percentages["performance_task"] is not none else "-" }}
+          </td>
+          <td class="computed-col">
+            {{ computed.component_percentages["quarterly_assessment"] if computed.component_percentages["quarterly_assessment"] is not none else "-" }}
+          </td>
+          <td class="computed-col">
+            <strong>{{ computed.term_grade if computed.term_grade is not none else "-" }}</strong>
+          </td>
+          <td class="computed-col">
+            {{ computed.status }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif not grid.assessments %}
+    <div class="empty-state">
+      <h3>Add assessment columns first</h3>
+      <p>The score grid appears after at least one assessment column exists.</p>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No learners in this section</h3>
+      <p>Add or import learners in the Student Roster before encoding scores.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Assessment columns</h2>
+  {% if assessments %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Order</th>
+          <th>Title</th>
+          <th>Component</th>
+          <th>Max score</th>
+          <th>State</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for assessment in assessments %}
+        <tr>
+          <td>{{ assessment.sort_order }}</td>
+          <td><strong>{{ assessment.title }}</strong></td>
+          <td>{{ assessment.component.replace("_", " ").title() }}</td>
+          <td>{{ assessment.max_score }}</td>
+          <td>{{ "Locked" if assessment.is_locked else "Editable" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No assessment columns yet</h3>
+      <p>Add quizzes, activities, performance tasks, or quarterly assessments before encoding scores.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Recent grade activity</h2>
+  {% if events %}
+  <div class="table-wrap compact">
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Type</th>
+          <th>Student</th>
+          <th>Assessment</th>
+          <th>Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+        <tr>
+          <td>{{ event.created_at.strftime("%Y-%m-%d %H:%M") if event.created_at else "-" }}</td>
+          <td>{{ event.event_type.replace("_", " ").title() }}</td>
+          <td>{{ event.student.full_name if event.student else "-" }}</td>
+          <td>{{ event.assessment.title if event.assessment else "-" }}</td>
+          <td>{{ event.message }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No grade activity yet</h3>
+      <p>Score saves, paste batches, and policy updates will appear here.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/gradebook-grid.js') }}"></script>
+{% endblock %}
